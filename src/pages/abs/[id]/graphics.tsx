@@ -14,7 +14,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const GraphicsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const GraphicsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
   const id = router.query.id as string;
   const { doc, state } = useAbsRecordState({ ssr, queryId, initialDoc });
@@ -39,6 +39,7 @@ const GraphicsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
       label="Graphics"
       titleDescription="Graphics from"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {() => (
         <>
@@ -111,26 +112,3 @@ const GraphicsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
 export default GraphicsPage;
 
 export const getServerSideProps = createAbsGetServerSideProps('graphics');
-// export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
-//   try {
-//     const { id } = ctx.params as { id: string };
-//     const queryClient = new QueryClient();
-//     await queryClient.prefetchQuery({
-//       queryKey: graphicsKeys.primary(id),
-//       queryFn: fetchGraphics,
-//       meta: { params: { bibcode: id } },
-//     });
-//     return {
-//       props: {
-//         dehydratedState: dehydrate(queryClient),
-//       },
-//     };
-//   } catch (err) {
-//     logger.error({ err, url: ctx.resolvedUrl }, 'Error fetching details');
-//     return {
-//       props: {
-//         pageError: parseAPIError(err),
-//       },
-//     };
-//   }
-// });

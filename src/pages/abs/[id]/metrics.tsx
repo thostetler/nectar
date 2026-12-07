@@ -11,7 +11,7 @@ import { AbsRecordBoundary } from '@/components/AbsRecordBoundary';
 import { AbsPageProps } from '@/lib/abs/absRecordState';
 import { useAbsRecordState } from '@/lib/abs/useAbsRecordState';
 
-const MetricsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
+const MetricsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc, pageError }) => {
   const router = useRouter();
   const id = router.query.id as string;
   const { doc, state } = useAbsRecordState({ ssr, queryId, initialDoc });
@@ -39,6 +39,7 @@ const MetricsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
       label="Metrics"
       titleDescription="Metrics for"
       onFeedback={handleMissingRecordFeedback}
+      pageError={pageError}
     >
       {() => (
         <>
@@ -65,26 +66,3 @@ const MetricsPage: NextPage<AbsPageProps> = ({ ssr, queryId, initialDoc }) => {
 export default MetricsPage;
 
 export const getServerSideProps = createAbsGetServerSideProps('metrics');
-// export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx) => {
-//   try {
-//     const { id } = ctx.params as { id: string };
-//     const queryClient = new QueryClient();
-//     await queryClient.prefetchQuery({
-//       queryKey: metricsKeys.primary([id]),
-//       queryFn: fetchMetrics,
-//       meta: { params: getMetricsParams([id]) },
-//     });
-//     return {
-//       props: {
-//         dehydratedState: dehydrate(queryClient),
-//       },
-//     };
-//   } catch (err) {
-//     logger.error({ err, url: ctx.resolvedUrl }, 'Error fetching details');
-//     return {
-//       props: {
-//         pageError: parseAPIError(err),
-//       },
-//     };
-//   }
-// });

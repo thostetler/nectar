@@ -28,7 +28,8 @@ import { citationHelperKeys, fetchCitationHelper, useCitationHelper } from '@/ap
 import { ICitationHelperParams, ISuggestionEntry } from '@/api/citation_helper/types';
 import { logger } from '@/logger';
 import { parseAPIError } from '@/utils/common/parseAPIError';
-import axios from 'axios';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { LoadingMessage, StandardAlertMessage } from '@/components/Feedbacks';
 import { HideOnPrint } from '@/components/HideOnPrint';
 import { useColorModeColors } from '@/lib/useColorModeColors';
@@ -51,9 +52,10 @@ interface ICitationHelperPageProps {
   query: IADSApiSearchParams;
   bibcodes: string[];
   error?: string;
+  pageError?: PageErrorShape;
 }
 
-export const CitationHelperPage: NextPage<ICitationHelperPageProps> = ({ query, bibcodes, error }) => {
+export const CitationHelperPage: NextPage<ICitationHelperPageProps> = ({ query, bibcodes, error, pageError }) => {
   const { isOpen: isAddToLibraryOpen, onClose: onCloseAddToLibrary, onOpen: onOpenAddToLibrary } = useDisclosure();
 
   const [selectedBibcodes, setSelectedBibcodes] = useState<string[]>([]);
@@ -157,8 +159,9 @@ export const CitationHelperPage: NextPage<ICitationHelperPageProps> = ({ query, 
         <Heading as="h2" fontSize="2xl" mt={2} mb={4}>
           Citation Helper
         </Heading>
+        <PageError error={pageError} />
         <Box pt="1">
-          {error ? (
+          {pageError ? null : error ? (
             <Alert status="error">
               <AlertIcon />
               {error}
@@ -428,8 +431,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async (ctx
       props: {
         query,
         bibcodes: [],
-        pageError: parseAPIError(error),
-        error: axios.isAxiosError(error) ? error.message : 'Unable to fetch data',
+        pageError: toPageError(error),
       },
     };
   }
