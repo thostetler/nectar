@@ -2,9 +2,9 @@ import { FormLabel, Spinner, Text } from '@chakra-ui/react';
 
 import { composeNextGSSP } from '@/ssr-utils';
 import { GetServerSideProps } from 'next';
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { dehydrate, QueryClient, QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { useEffect, useMemo, useState } from 'react';
+import { dehydrate, QueryClient } from '@tanstack/react-query';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { useSettings } from '@/lib/useSettings';
 import { isNotEmpty } from 'ramda-adjunct';
@@ -13,35 +13,32 @@ import { biblibSortOptions } from '@/components/Sort/model';
 import { SettingsLayout } from '@/components/Layout';
 import { Select, SelectOption } from '@/components/Select';
 import { ResetSettingsButton } from '@/components/Settings';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiUserDataParams, UserDataKeys } from '@/api/user/types';
 import { BiblibSortField } from '@/api/models';
 import { fetchUserSettings, userKeys } from '@/api/user/user';
 
 const librarySettingsKeys = [UserDataKeys.PREFERRED_LIB_SORT];
 
-const Page = () => {
+const Page = ({ pageError }: { pageError?: PageErrorShape }) => {
   return (
     <SettingsLayout
       title="Libraries Settings"
       maxW={{ base: 'container.sm', lg: 'container.lg' }}
       headerAction={<ResetSettingsButton settingsKeys={librarySettingsKeys} label="Reset to defaults" />}
     >
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to load user settings',
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <LibsSettingsPage />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <PageError error={pageError} />
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to load user settings',
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="LibsSettingsPage"
+      >
+        <LibsSettingsPage />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };
@@ -106,7 +103,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error in application settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

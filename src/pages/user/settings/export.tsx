@@ -2,18 +2,19 @@ import { Spinner, Tab, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/rea
 
 import { useSettings } from '@/lib/useSettings';
 import { GetServerSideProps, NextPage } from 'next';
-import { Reducer, Suspense, useEffect, useReducer, useState } from 'react';
+import { Reducer, useEffect, useReducer, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { dehydrate, QueryClient, QueryErrorResetBoundary } from '@tanstack/react-query';
+import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { omit, pathOr } from 'ramda';
 import { composeNextGSSP } from '@/ssr-utils';
-import { ErrorBoundary } from 'react-error-boundary';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { isNotEmpty } from 'ramda-adjunct';
 import { logger } from '@/logger';
 import { SettingsLayout } from '@/components/Layout';
 import { BibtexTabPanel, CustomFormatsTabPanel, GeneralTabPanel, ResetSettingsButton } from '@/components/Settings';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import { IADSApiUserDataResponse, UserDataKeys } from '@/api/user/types';
 import { UserDataSetterEvent } from '@/components/Settings/Export/types';
 import { getSearchParams } from '@/api/search/models';
@@ -110,7 +111,7 @@ const exportSettingsKeysByTab = [defaultFormatSettingsKeys, customFormatsSetting
 
 const exportTabNames = ['Default Format', 'Custom Formats', 'BibTeX'];
 
-export const Page: NextPage = () => {
+export const Page: NextPage<{ pageError?: PageErrorShape }> = ({ pageError }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
 
   return (
@@ -125,21 +126,17 @@ export const Page: NextPage = () => {
         />
       }
     >
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to load user settings',
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <ExportSettings onTabChange={setActiveTabIndex} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <PageError error={pageError} />
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to load user settings',
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="ExportSettings"
+      >
+        <ExportSettings onTabChange={setActiveTabIndex} />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };
@@ -223,7 +220,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error on export settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }

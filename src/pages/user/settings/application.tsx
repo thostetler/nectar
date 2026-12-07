@@ -3,9 +3,9 @@ import { Box, Checkbox, CheckboxGroup, FormControl, FormLabel, Spinner, Stack } 
 import { APP_DEFAULTS } from '@/config';
 import { composeNextGSSP } from '@/ssr-utils';
 import { GetServerSideProps } from 'next';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { dehydrate, QueryClient, QueryErrorResetBoundary } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { dehydrate, QueryClient } from '@tanstack/react-query';
+import { AppErrorBoundary } from '@/components/ErrorBoundary/ErrorBoundary';
 import { getFallBackAlert } from '@/components/Feedbacks/SuspendedAlert';
 import { useSettings } from '@/lib/useSettings';
 import { isNotEmpty } from 'ramda-adjunct';
@@ -21,7 +21,8 @@ import {
   ResetSettingsButton,
 } from '@/components/Settings';
 import { DescriptionCollapse } from '@/components/CitationExporter';
-import { parseAPIError } from '@/utils/common/parseAPIError';
+import { PageError } from '@/components/PageError/PageError';
+import { PageError as PageErrorShape, toPageError } from '@/lib/errors/pageError';
 import {
   DatabaseEnum,
   ExternalLinkAction,
@@ -61,28 +62,24 @@ const applicationSettingsKeys = [
   UserDataKeys.HOMEPAGE,
 ];
 
-const Page = () => {
+const Page = ({ pageError }: { pageError?: PageErrorShape }) => {
   return (
     <SettingsLayout
       title="Search Settings"
       maxW={{ base: 'container.sm', lg: 'container.lg' }}
       headerAction={<ResetSettingsButton settingsKeys={applicationSettingsKeys} label="Reset to defaults" />}
     >
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallbackRender={getFallBackAlert({
-              status: 'error',
-              label: 'Unable to load user settings',
-            })}
-          >
-            <Suspense fallback={<Spinner />}>
-              <AppSettingsPage />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <PageError error={pageError} />
+      <AppErrorBoundary
+        onErrorRender={getFallBackAlert({
+          status: 'error',
+          label: 'Unable to load user settings',
+        })}
+        onLoadingRender={() => <Spinner />}
+        component="AppSettingsPage"
+      >
+        <AppSettingsPage />
+      </AppErrorBoundary>
     </SettingsLayout>
   );
 };
@@ -299,7 +296,7 @@ export const getServerSideProps: GetServerSideProps = composeNextGSSP(async () =
     logger.error({ msg: 'GSSP error in application settings page', error });
     return {
       props: {
-        pageError: parseAPIError(error),
+        pageError: toPageError(error),
       },
     };
   }
