@@ -7,6 +7,7 @@ import { logger } from '@/logger';
 export enum SessionStorageKey {
   SearchReturnUrl = 'search-return-url',
   ClassicFormSnapshot = 'nectar-classic-form',
+  SlowSearchLoginToastShown = 'slow-search-login-toast-shown',
 }
 
 const isBrowser = (): boolean => typeof window !== 'undefined';

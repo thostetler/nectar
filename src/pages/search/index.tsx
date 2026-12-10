@@ -40,6 +40,9 @@ import { useIsClient } from '@/lib/useIsClient';
 import { useScrollRestoration } from '@/lib/useScrollRestoration';
 import { useCaptureSearchReturnUrl } from '@/lib/useSearchReturnTo';
 import { useSlowSearchNotice } from '@/lib/useSlowSearchNotice';
+import { useSlowSearchLoginToast } from '@/lib/useSlowSearchLoginToast';
+import { useSession } from '@/lib/useSession';
+import { buildLoginHref, SlowSearchNotice } from '@/components/SlowSearchNotice';
 import { LocalSettings, NumPerPageType } from '@/types';
 import Head from 'next/head';
 import { APP_DEFAULTS, BRAND_NAME_FULL } from '@/config';
@@ -218,7 +221,11 @@ const SearchPage: NextPage = () => {
   const histogramContainerRef = useRef<HTMLDivElement>(null);
   const isClient = useIsClient();
 
-  const isSlowSearch = useSlowSearchNotice({ isPending: isLoading || isFetching });
+  const isSearchPending = isLoading || isFetching;
+  const isSlowSearch = useSlowSearchNotice({ isPending: isSearchPending });
+  const { isAuthenticated } = useSession();
+  const loginHref = buildLoginHref(router.asPath);
+  useSlowSearchLoginToast({ isPending: isSearchPending, isAuthenticated, loginHref });
 
   // Scroll restoration hook - automatically restores scroll position when returning from abstract page
   useScrollRestoration();
@@ -439,12 +446,7 @@ const SearchPage: NextPage = () => {
                 {noResults ? <NoResultsMsg /> : null}
                 {loading ? (
                   <>
-                    {isSlowSearch && (
-                      <Alert status="info" mb={2} borderRadius="md" role="status" aria-live="polite">
-                        <AlertIcon />
-                        <Text>Still searching — large or complex queries can take a while.</Text>
-                      </Alert>
-                    )}
+                    {isSlowSearch && <SlowSearchNotice isAuthenticated={isAuthenticated} loginHref={loginHref} />}
                     <ItemsSkeleton count={storeNumPerPage} />
                   </>
                 ) : null}
