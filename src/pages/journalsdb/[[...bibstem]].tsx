@@ -107,7 +107,7 @@ const JournalSearch = () => {
       <InputGroup mt={4}>
         <Input onChange={handleTermChange} value={term} placeholder="type in journal search term" autoFocus />
         <InputRightElement>
-          <IconButton icon={<CloseButton />} aria-label="Clear search" onClick={() => setTerm('')} />
+          <CloseButton aria-label="Clear search" onClick={() => setTerm('')} />
         </InputRightElement>
       </InputGroup>
       <Box as="section" mt={4}>
@@ -281,7 +281,7 @@ const IssnSearch = () => {
       <InputGroup mt={4}>
         <Input onChange={handleTermChange} value={term} placeholder="type in issn" autoFocus />
         <InputRightElement>
-          <IconButton icon={<CloseButton />} aria-label="Clear search" onClick={() => setTerm('')} />
+          <CloseButton aria-label="Clear search" onClick={() => setTerm('')} />
         </InputRightElement>
       </InputGroup>
       <Box as="section" mt={4}>
